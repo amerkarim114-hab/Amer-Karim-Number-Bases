@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Amer Karim — Number Bases and Binary</title>
+<style>
+:root{--bg:#0f1117;--card:#171a23;--line:#2a2f3d;--txt:#e8eaf0;--dim:#9aa3b5;--acc:#4da3ff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{padding:26px 20px 8px;max-width:920px;margin:0 auto}
+h1{font-size:22px;margin:0 0 6px}
+header p{color:var(--dim);margin:0;font-size:14px}
+main{max-width:920px;margin:0 auto;padding:10px 20px 40px;display:grid;gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.card h2{font-size:16px;margin:0 0 4px}
+.hint{color:var(--dim);font-size:13px;margin:0 0 12px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin-top:8px}
+label{display:flex;flex-direction:column;font-size:13px;color:var(--dim);gap:4px}
+input,select{background:#0d1017;border:1px solid var(--line);color:var(--txt);border-radius:8px;padding:8px 10px;font-size:15px;width:130px}
+input.wide{width:220px}
+button{background:var(--acc);color:#08101c;border:0;border-radius:8px;padding:9px 16px;font-weight:600;cursor:pointer}
+.out{margin-top:12px;font-size:15px}
+.out table{border-collapse:collapse;width:100%}
+.out td{padding:5px 8px;border-bottom:1px solid var(--line)}
+.out td:first-child{color:var(--dim);width:42%}
+.err{color:#ff8a8a}
+footer{max-width:920px;margin:0 auto;padding:0 20px 30px;color:var(--dim);font-size:13px}
+canvas{width:100%;max-width:840px;background:#0d1017;border:1px solid #2a2f3d;border-radius:10px;display:block;margin-top:12px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Number Bases and Binary</h1>
+  <p>Convert between binary, octal, decimal and hex, add binary numbers with the carries shown, write negatives in two's complement, and test divisibility. Built by Amer Karim for Thanawiya maths.</p>
+</header>
+<main>
+  <section class="card">
+    <h2>1. Convert a number</h2>
+    <p class="hint">Type the digits, then pick the base they are written in.</p>
+    <div class="row">
+      <label>Number<input id="bnum" class="wide" type="text" value="1011"></label>
+      <label>Written in base<select id="bbase"><option value="2">2, binary</option><option value="8">8, octal</option><option value="10">10, decimal</option><option value="16">16, hexadecimal</option></select></label>
+      <button id="btnConv">Convert</button>
+    </div>
+    <div class="out" id="outConv"></div>
+  </section>
+  <section class="card">
+    <h2>2. Add two binary numbers</h2>
+    <p class="hint">Digits only 0 and 1. The carries are shown so you can copy the working.</p>
+    <div class="row">
+      <label>First number<input id="ba" class="wide" type="text" value="1011"></label>
+      <label>Second number<input id="bb" class="wide" type="text" value="1101"></label>
+      <button id="btnAdd">Add them</button>
+    </div>
+    <div class="out" id="outAdd"></div>
+  </section>
+  <section class="card">
+    <h2>3. Negative numbers in two's complement</h2>
+    <p class="hint">Write a positive number, see how it is stored as a negative in a fixed number of bits.</p>
+    <div class="row">
+      <label>Number<input id="tn" type="number" value="5" step="any"></label>
+      <label>Bits<input id="tbits" type="number" value="8" step="any"></label>
+      <button id="btnTwos">Work it out</button>
+    </div>
+    <div class="out" id="outTwos"></div>
+  </section>
+  <section class="card">
+    <h2>4. Divisibility and prime factors</h2>
+    <p class="hint">Quick rules, then the prime factorisation.</p>
+    <div class="row">
+      <label>Number<input id="dn" type="number" value="123456" step="any"></label>
+      <button id="btnDiv">Check it</button>
+    </div>
+    <div class="out" id="outDiv"></div>
+  </section>
+</main>
+<footer>Amer Karim · number bases · bases 2 to 16 are supported, and two's complement works from 2 to 32 bits. Every conversion is checked by converting the answer back.</footer>
+<script src="lib.js"></script>
+<script>
+function $(id){ return document.getElementById(id); }
+function num(id){ var v = $(id).value; if (String(v).trim() === '') return NaN; return Number(v); }
+function fmt(v, dp){
+  if (v === null || v === undefined || !isFinite(v)) return '—';
+  var p = Math.pow(10, dp === undefined ? 4 : dp), r = Math.round(v * p) / p;
+  if (Object.is(r, -0)) r = 0;
+  return String(r);
+}
+function table(el, pairs){
+  var h = '<table>';
+  for (var i = 0; i < pairs.length; i++) h += '<tr><td>' + pairs[i][0] + '</td><td>' + pairs[i][1] + '</td></tr>';
+  el.innerHTML = h + '</table>';
+}
+function fail(el, m){ el.innerHTML = '<span class="err">' + m + '</span>'; }
+
+$('btnConv').onclick = function(){
+  var r = BaseLib.convert(String($('bnum').value), Number($('bbase').value));
+  if (!r.ok) { fail($('outConv'), r.reason); return; }
+  table($('outConv'), [
+    ['Value in base ' + $('bbase').value, r.value + ' in everyday numbers'],
+    ['Binary (base 2)', r.bin],
+    ['Octal (base 8)', r.oct],
+    ['Decimal (base 10)', r.dec],
+    ['Hexadecimal (base 16)', r.hex],
+    ['Bits needed', String(r.bits) + ' (so it fits in ' + r.bits + ' bits)'],
+    ['Digits typed', String(r.digitCount)]
+  ]);
+};
+$('btnAdd').onclick = function(){
+  var r = BaseLib.addBinary(String($('ba').value), String($('bb').value));
+  if (!r.ok) { fail($('outAdd'), r.reason); return; }
+  table($('outAdd'), [
+    ['Working', r.working],
+    ['Carries', r.carries],
+    ['Sum in binary', r.sum],
+    ['Sum as an everyday number', String(r.sumValue)],
+    ['Check, converting the answer back', r.check]
+  ]);
+};
+$('btnTwos').onclick = function(){
+  var r = BaseLib.twosComplement(num('tn'), num('tbits'));
+  if (!r.ok) { fail($('outTwos'), r.reason); return; }
+  table($('outTwos'), [
+    ['The number in ' + r.bits + ' bits', r.positive],
+    ['Every bit flipped', r.flipped],
+    ['Add 1: the negative form', r.negative],
+    ['Which stands for', String(r.value) + ' as a signed number'],
+    ['Range with ' + r.bits + ' bits', r.minValue + ' to ' + r.maxValue]
+  ]);
+};
+$('btnDiv').onclick = function(){
+  var r = BaseLib.divisibility(num('dn'));
+  if (!r.ok) { fail($('outDiv'), r.reason); return; }
+  function mark(b) { return b ? '<span style="color:#4ade80">yes</span>' : 'no'; }
+  table($('outDiv'), [
+    ['Number', String(r.n)],
+    ['Digit sum', String(r.digitSum)],
+    ['Divisible by 2 (last digit even)', mark(r.by2)],
+    ['Divisible by 3 (digit sum)', mark(r.by3)],
+    ['Divisible by 4 (last two digits)', mark(r.by4)],
+    ['Divisible by 5 (ends 0 or 5)', mark(r.by5)],
+    ['Divisible by 8 (last three digits)', mark(r.by8)],
+    ['Divisible by 9 (digit sum)', mark(r.by9)],
+    ['Divisible by 10', mark(r.by10)],
+    ['Divisible by 11 (alternating sum)', mark(r.by11)],
+    ['Prime', mark(r.prime)]
+  ]);
+  var f = BaseLib.factorise(num('dn'));
+  if (f.ok) $('outDiv').innerHTML += '<table><tr><td>Prime factors</td><td>' + f.text + '</td></tr></table>';
+};
+$('btnConv').onclick(); $('btnAdd').onclick(); $('btnTwos').onclick(); $('btnDiv').onclick();
+
+</script>
+</body>
+</html>
