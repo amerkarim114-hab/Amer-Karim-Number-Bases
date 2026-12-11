@@ -1,0 +1,12 @@
+{
+  "name": "amer-karim-number-bases",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Number base conversion, binary addition and two's complement, by Amer Karim",
+  "type": "commonjs",
+  "scripts": {
+    "test": "node --test"
+  },
+  "license": "MIT",
+  "author": "Amer Karim"
+}
